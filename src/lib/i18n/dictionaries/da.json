@@ -44,7 +44,8 @@
     "pagination": "Paginering",
     "previous_page": "Forrige side",
     "next_page": "Næste side",
-    "listing_pagination": "Paginering for {label}"
+    "listing_pagination": "Paginering for {label}",
+    "show_more": "vis flere"
   },
   "listings": {
     "events": "Begivenheder",

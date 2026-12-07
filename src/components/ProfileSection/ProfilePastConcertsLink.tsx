@@ -1,20 +1,26 @@
-import { getProfileEvents } from "@venuecms/sdk-next";
 import { getTranslations } from "next-intl/server";
 
 import { Link } from "@/lib/i18n";
 
+import { getProfileSiteEvents } from "@/components/Profile/profileEvents";
+
 /**
  * "/ past concerts": the past events list on the profile's own page. Only
  * drawn when there is at least one past event for it to show, using the same
- * filter that list does (events that started before now).
+ * filter that list does (events that started before now), linked site's
+ * included.
  */
 export const ProfilePastConcertsLink = async ({ slug }: { slug: string }) => {
-  const [{ data: events }, t] = await Promise.all([
-    getProfileEvents({ slug, limit: 1, lt: Date.now(), dir: "desc" }),
+  const [{ items }, t] = await Promise.all([
+    getProfileSiteEvents({
+      slug,
+      filter: { lt: Date.now(), dir: "desc" },
+      limit: 1,
+    }),
     getTranslations("profiles"),
   ]);
 
-  if (!events?.records.length) {
+  if (!items.length) {
     return null;
   }
 

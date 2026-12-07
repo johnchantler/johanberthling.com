@@ -2,6 +2,7 @@ import type { LocalizedContent, SearchParams } from "@venuecms/sdk-next";
 import { VenueContent } from "@venuecms/sdk-next";
 import { Suspense } from "react";
 
+import { Link } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import {
@@ -41,12 +42,18 @@ import {
 export const PageListing = ({
   layout,
   title,
+  href,
   content,
   searchParams,
 }: {
   layout: PageListingLayout;
   /** Heads the listing the way its own route does; the shop route has none. */
   title?: string;
+  /**
+   * The page's own path. A product listing narrowed to one profile links its
+   * title here, back to the whole listing.
+   */
+  href?: string;
   /** The page's own body, which holds the block drawing the records. */
   content?: LocalizedContent;
   /** The body's listing blocks page themselves off these. */
@@ -101,7 +108,16 @@ export const PageListing = ({
         >
           {title ? (
             <div className="lg:sticky lg:top-0 lg:z-10 lg:col-start-3 lg:row-start-1 lg:self-start">
-              <StickyTitle>{title}</StickyTitle>
+              <StickyTitle>
+                {/* Narrowed to one profile, the title leads back to them all. */}
+                {artist && href ? (
+                  <Link href={href} className="hover:brightness-150">
+                    {title}
+                  </Link>
+                ) : (
+                  title
+                )}
+              </StickyTitle>
             </div>
           ) : null}
           {artist ? (

@@ -67,6 +67,10 @@ export const Profile = ({
               header={t("upcoming_events")}
               slug={profile.slug}
               filter={{ upcoming: true, dir: "asc" }}
+              // As in the profile listing sections: rows 4px apart, and no
+              // highlight on the next event.
+              rowClassName="pb-1"
+              highlightNext={false}
             />
           </Suspense>
         </ErrorBoundary>
@@ -78,6 +82,8 @@ export const Profile = ({
               id="past-events"
               slug={profile.slug}
               filter={{ lt: Date.now(), dir: "desc" }}
+              rowClassName="pb-1"
+              highlightNext={false}
             />
           </Suspense>
         </ErrorBoundary>
