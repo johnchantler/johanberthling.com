@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 
 import { EventsList, ListEvent, findNextEventId } from "@/components/EventList";
+import { ScrollToHash } from "@/components/ScrollToHash";
 import { EventListSkeleton } from "@/components/Skeletons";
 import { Skeleton } from "@/components/ui/Input/Skeleton";
 
@@ -48,7 +49,10 @@ export const ProfileEventList = async ({
     : undefined;
 
   return items.length ? (
-    <div id={id} className="flex flex-col gap-6">
+    // Linked to as #<id>: the scroll margin lands the header clear of the
+    // sticky site header (72px tall on mobile, 48px from sm up).
+    <div id={id} className="flex scroll-mt-20 flex-col gap-6 sm:scroll-mt-12">
+      {id ? <ScrollToHash id={id} /> : null}
       {header ? (
         <h2 className="m-0 py-0 text-sm text-primary">{header}</h2>
       ) : null}
