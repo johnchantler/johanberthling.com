@@ -44,7 +44,8 @@
     "pagination": "Paginering",
     "previous_page": "Föregående sida",
     "next_page": "Nästa sida",
-    "listing_pagination": "Paginering för {label}"
+    "listing_pagination": "Paginering för {label}",
+    "show_more": "visa fler"
   },
   "listings": {
     "events": "Evenemang",

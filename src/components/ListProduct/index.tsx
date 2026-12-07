@@ -64,8 +64,17 @@ export const ListProduct = ({
  * A product as its cover alone, linking to where it can be bought: the buy
  * link in a new tab, or the product page if there is none. The title is still
  * there for screen readers, as the link's label.
+ *
+ * A product from a linked site has no product page here, so without a buy
+ * link it is drawn unlinked (`hasPage` false).
  */
-export const ProductCover = ({ product }: { product: Product }) => {
+export const ProductCover = ({
+  product,
+  hasPage = true,
+}: {
+  product: Product;
+  hasPage?: boolean;
+}) => {
   const locale = useLocale();
   const { content } = getLocalizedContent(product.localizedContent, locale);
   const { href, external } = resolveProductHref(product);
@@ -84,10 +93,14 @@ export const ProductCover = ({ product }: { product: Product }) => {
     >
       {cover}
     </a>
-  ) : (
+  ) : hasPage ? (
     <Link href={href} aria-label={label} className={productHover}>
       {cover}
     </Link>
+  ) : (
+    <div role="img" aria-label={label}>
+      {cover}
+    </div>
   );
 };
 
@@ -119,9 +132,23 @@ const DESKTOP_COLUMNS = [
  */
 export const ProductCoversGrid = ({
   products,
+  siteId,
+  staggerFrom = 0,
   fadeOnAllScreens,
 }: {
   products: ReadonlyArray<Product>;
+  /**
+   * The first cover to stagger from: those before it fade in at once. For a
+   * list that grows ("show more"), so the new covers start fading straight
+   * away rather than after the ones already on screen would have.
+   */
+  staggerFrom?: number;
+  /**
+   * This site's id, when the list mixes in products from linked sites: those
+   * have no product page here (see ProductCover). Leave out when every
+   * product is this site's.
+   */
+  siteId?: string;
   /**
    * Fade covers at the screen's edges as they scroll at every screen size,
    * rather than on mobile only (see .scroll-fade-edges in globals.css).
@@ -142,11 +169,12 @@ export const ProductCoversGrid = ({
     >
       {products.map((product, index) => (
         <div
-          key={product.slug}
+          // Slugs are only unique within a site.
+          key={`${product.siteId}:${product.slug}`}
           className="motion-safe:animate-fade-in-fast"
           style={
             {
-              "--delay": `${index * STAGGER_MS}ms`,
+              "--delay": `${Math.max(0, index - staggerFrom) * STAGGER_MS}ms`,
             } as CSSProperties
           }
         >
@@ -156,7 +184,10 @@ export const ProductCoversGrid = ({
               fadeOnAllScreens ? "scroll-fade-edges-all" : "scroll-fade-edges"
             }
           >
-            <ProductCover product={product} />
+            <ProductCover
+              product={product}
+              hasPage={!siteId || product.siteId === siteId}
+            />
           </div>
         </div>
       ))}

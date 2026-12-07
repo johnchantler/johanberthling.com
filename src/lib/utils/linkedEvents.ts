@@ -1,8 +1,8 @@
-import type { Event, Site } from "@venuecms/sdk-next";
+import type { Event, Product, Site } from "@venuecms/sdk-next";
 
 /**
- * Events from other Venue sites ("linked sites"), for showing alongside this
- * site's own.
+ * Events and products from other Venue sites ("linked sites"), for showing
+ * alongside this site's own.
  *
  * Which sites to read is template config (`linkedSiteKeys`, editable in the
  * CMS); the API key for each is server-only, in VENUE_LINKED_API_KEYS. Keys
@@ -30,6 +30,14 @@ export type LinkedEventsQuery = {
   lt?: number;
   dir?: "asc" | "desc";
 };
+
+export type LinkedProductsQuery = {
+  limit?: number;
+  orderBy?: string;
+  dir?: "asc" | "desc";
+};
+
+type Query = Record<string, string | number | boolean | undefined>;
 
 /**
  * Used while `linkedSiteKeys` has never been saved in the CMS: the schema's
@@ -79,7 +87,7 @@ const getJson = async <T>(
   siteKey: string,
   apiKey: string,
   path: string,
-  query: LinkedEventsQuery = {},
+  query: Query = {},
 ): Promise<T> => {
   const url = new URL(
     `/api/v2/${encodeURIComponent(siteKey)}/public/${path}`,
@@ -105,15 +113,16 @@ const getJson = async <T>(
 };
 
 /**
- * Events from each linked site matching `query` (the same filters getEvents
- * takes), each with its site. Per-site and fail-soft: a site with no API key
- * configured, or whose request fails, contributes nothing and is logged; it
- * never takes the page down with it.
+ * Runs `read` for each linked site with that site's API key and flattens the
+ * results. Per-site and fail-soft: a site with no API key configured, or whose
+ * request fails, contributes nothing and is logged; it never takes the page
+ * down with it.
  */
-export const getLinkedEvents = async (
+const forEachLinkedSite = async <T>(
   siteKeys: ReadonlyArray<string>,
-  query: LinkedEventsQuery,
-): Promise<Array<LinkedEvent>> => {
+  what: string,
+  read: (siteKey: string, apiKey: string) => Promise<Array<T>>,
+): Promise<Array<T>> => {
   if (!siteKeys.length) {
     return [];
   }
@@ -132,14 +141,9 @@ export const getLinkedEvents = async (
       }
 
       try {
-        const [site, events] = await Promise.all([
-          getJson<Site>(siteKey, apiKey, "site"),
-          getJson<{ records?: Array<Event> }>(siteKey, apiKey, "events", query),
-        ]);
-
-        return (events.records ?? []).map((event) => ({ event, site }));
+        return await read(siteKey, apiKey);
       } catch (error) {
-        console.error(`Linked site "${siteKey}" events failed to load`, error);
+        console.error(`Linked site "${siteKey}" ${what} failed to load`, error);
         return [];
       }
     }),
@@ -147,3 +151,41 @@ export const getLinkedEvents = async (
 
   return perSite.flat();
 };
+
+/**
+ * Events from each linked site matching `query` (the same filters getEvents
+ * takes), each with its site, for its time zone.
+ */
+export const getLinkedEvents = (
+  siteKeys: ReadonlyArray<string>,
+  query: LinkedEventsQuery,
+): Promise<Array<LinkedEvent>> =>
+  forEachLinkedSite(siteKeys, "events", async (siteKey, apiKey) => {
+    const [site, events] = await Promise.all([
+      getJson<Site>(siteKey, apiKey, "site"),
+      getJson<{ records?: Array<Event> }>(siteKey, apiKey, "events", query),
+    ]);
+
+    return (events.records ?? []).map((event) => ({ event, site }));
+  });
+
+/**
+ * Products from each linked site matching `query` (the same filters
+ * getProducts takes), site by site in the order given. Each keeps its own
+ * `siteId`, which is how a list tells them from this site's: they have no
+ * product page here.
+ */
+export const getLinkedProducts = (
+  siteKeys: ReadonlyArray<string>,
+  query: LinkedProductsQuery,
+): Promise<Array<Product>> =>
+  forEachLinkedSite(siteKeys, "products", async (siteKey, apiKey) => {
+    const products = await getJson<{ records?: Array<Product> }>(
+      siteKey,
+      apiKey,
+      "products",
+      query,
+    );
+
+    return products.records ?? [];
+  });

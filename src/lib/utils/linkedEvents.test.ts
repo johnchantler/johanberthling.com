@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getLinkedEvents, parseLinkedSiteKeys } from "./linkedEvents";
+import {
+  getLinkedEvents,
+  getLinkedProducts,
+  parseLinkedSiteKeys,
+} from "./linkedEvents";
 
 describe("parseLinkedSiteKeys", () => {
   it("splits on commas and whitespace, dropping blanks and repeats", () => {
@@ -101,5 +105,51 @@ describe("getLinkedEvents", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
 
     expect(await getLinkedEvents(["b"], {})).toEqual([]);
+  });
+});
+
+describe("getLinkedProducts", () => {
+  const product = { siteId: "site-b", slug: "record" };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("reads each site's products with its own key", async () => {
+    vi.stubEnv("VENUE_LINKED_API_KEYS", JSON.stringify({ b: "key-b" }));
+    const fetch = vi.fn((_url: URL, _init?: RequestInit) =>
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({ records: [product] }),
+      } as Response),
+    );
+    vi.stubGlobal("fetch", fetch);
+
+    expect(
+      await getLinkedProducts(["b"], {
+        limit: 5,
+        orderBy: "order",
+        dir: "desc",
+      }),
+    ).toEqual([product]);
+    expect(fetch.mock.calls[0][0].href).toBe(
+      "https://app.venuecms.com/api/v2/b/public/products?limit=5&orderBy=order&dir=desc",
+    );
+    expect(fetch.mock.calls[0][1]).toMatchObject({
+      headers: { Authorization: "Bearer key-b" },
+    });
+  });
+
+  it("drops a site whose request fails", async () => {
+    vi.stubEnv("VENUE_LINKED_API_KEYS", JSON.stringify({ b: "key-b" }));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve({ ok: false, status: 500 } as Response)),
+    );
+
+    expect(await getLinkedProducts(["b"], {})).toEqual([]);
   });
 });

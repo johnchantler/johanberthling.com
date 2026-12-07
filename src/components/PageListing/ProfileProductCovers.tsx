@@ -1,11 +1,8 @@
-import {
-  getLocalizedContent,
-  getProfile,
-  getProfileProducts,
-} from "@venuecms/sdk-next";
+import { getLocalizedContent, getProfile } from "@venuecms/sdk-next";
 import { getLocale } from "next-intl/server";
 
 import { ProductCoversGrid } from "@/components/ListProduct";
+import { getProfileSiteProducts } from "@/components/Profile/profileProducts";
 import { StickyTitle } from "@/components/layout";
 
 // Generous: a profile's catalogue fits on one page, so there is no pager.
@@ -15,12 +12,16 @@ const LIMIT = 200;
  * One profile's products as covers, for a product listing page opened with
  * ?artist=<slug> (the "/ recordings" link on a profile section). Stands in for
  * the page's own listing block, whose records can't be filtered from here.
+ * Includes a linked site's products when the profile is that site's act.
  */
 export const ProfileProductCovers = async ({ slug }: { slug: string }) => {
-  const { data: products } = await getProfileProducts({ slug, limit: LIMIT });
+  const { siteId, products } = await getProfileSiteProducts({
+    slug,
+    limit: LIMIT,
+  });
 
-  return products?.records.length ? (
-    <ProductCoversGrid products={products.records} />
+  return products.length ? (
+    <ProductCoversGrid products={products} siteId={siteId} />
   ) : null;
 };
 
