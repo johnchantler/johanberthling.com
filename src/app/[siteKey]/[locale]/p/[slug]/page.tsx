@@ -9,6 +9,7 @@ import { PageWithParent, collectDescendants } from "@/lib/utils/tree";
 
 import { PageListing } from "@/components/PageListing";
 import { setupSSR } from "@/components/utils";
+import { resolvePageHref } from "@/components/utils/pageHref";
 import { resolvePageListingLayout } from "@/components/utils/pageLayout";
 
 export const generateMetadata = getGenerateMetadata(getPage);
@@ -50,6 +51,7 @@ const PagePage = async ({
         <PageListing
           layout={listingLayout}
           title={content.title ?? undefined}
+          href={resolvePageHref(page).href}
           content={content}
           searchParams={resolvedSearchParams}
         />

@@ -29,7 +29,7 @@ import type { ListingProps } from "@venuecms/sdk-next";
 import { useTranslations } from "next-intl";
 
 import { EventsList, ListEvent, findNextEventId } from "@/components/EventList";
-import { ListProduct, ProductCoversGrid } from "@/components/ListProduct";
+import { ListProduct } from "@/components/ListProduct";
 import { ListPage, PagesList } from "@/components/PageList";
 import { ProfileCompact } from "@/components/ProfileCompact";
 import { ProfileSection } from "@/components/ProfileSection";
@@ -40,6 +40,7 @@ import {
 } from "@/components/utils/pageHref";
 
 import { PaginatedListing } from "./ListingPager";
+import { ProductCoversWithLinked } from "./ProductCoversWithLinked";
 
 export const EventListingBlock = ({
   records,
@@ -227,25 +228,18 @@ export const ProfileSectionsListingBlock = ({
  * just the covers, five across on desktop, each opening its buy link in a new
  * tab. Only that page type uses it (see PageListing); a product listing in an
  * ordinary page keeps the titled cards above.
+ *
+ * Draws this site's catalogue and the linked sites' together, by release
+ * date, paged by the block's settings, in place of the block's own page of
+ * records (see ProductCoversWithLinked).
  */
 export const ProductCoversListingBlock = ({
-  records,
-  pagination,
   site,
+  pagination,
 }: ListingProps<"productListing">) => {
-  const t = useTranslations("listings");
-
   if (!site) {
     return null;
   }
 
-  return (
-    <PaginatedListing
-      pagination={pagination}
-      records={records}
-      label={t("products")}
-    >
-      <ProductCoversGrid products={records} fadeOnAllScreens />
-    </PaginatedListing>
-  );
+  return <ProductCoversWithLinked pagination={pagination} />;
 };

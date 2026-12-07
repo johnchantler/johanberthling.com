@@ -44,7 +44,8 @@
     "pagination": "Paginación",
     "previous_page": "Página anterior",
     "next_page": "Página siguiente",
-    "listing_pagination": "Paginación de {label}"
+    "listing_pagination": "Paginación de {label}",
+    "show_more": "mostrar más"
   },
   "listings": {
     "events": "Eventos",
